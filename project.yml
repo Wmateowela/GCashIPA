@@ -15,6 +15,7 @@ targets:
         excludes:
           - www
       - path: GCash/www
+        optional: true
         type: folder
         buildPhase: resources
     info:
