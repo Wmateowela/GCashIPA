@@ -1,8 +1,8 @@
-name: Build IPA (XcodeGen)
-
+name: Build GCash IPA
 on:
   workflow_dispatch:
-
+  push:
+    branches: [ main ]
 jobs:
   build:
     runs-on: macos-latest
@@ -13,10 +13,17 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode Project from project.yml
+      - name: Unpack web assets
+        run: |
+          test -f www.zip || (echo "ERROR: www.zip missing in repo root" && exit 1)
+          mkdir -p GCash/www
+          unzip -q www.zip -d GCash/www
+          test -f GCash/www/index.html || (echo "ERROR: index.html not at root of www.zip" && exit 1)
+
+      - name: Generate Xcode Project
         run: xcodegen generate
 
-      - name: Build Unsigned .app
+      - name: Build unsigned app
         run: |
           xcodebuild clean build \
             -project GCash.xcodeproj \
@@ -28,14 +35,14 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Package into .ipa
+      - name: Package IPA
         run: |
-          mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/*.app Payload/
-          zip -r GCash-Unsigned.ipa Payload
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/GCash.app Payload/
+          zip -qry GCash.ipa Payload
 
-      - name: Upload IPA Artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: GCash-Unsigned-IPA
-          path: GCash-Unsigned.ipa
+          name: GCash-iOS-IPA
+          path: GCash.ipa
